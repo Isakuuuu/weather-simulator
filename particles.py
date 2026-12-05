@@ -41,3 +41,30 @@ class RainParticle:
             (self.x, self.y),
             self.thickness
         )
+
+
+class RainSystem:
+    def __init__(self):
+        self.particles = []
+
+    def set_density(self, count, width, height):
+        count = max(0, int(count))
+
+        while len(self.particles) < count:
+            particle = RainParticle(
+                random.uniform(0, width),
+                random.uniform(0, height)
+            )
+
+            self.particles.append(particle)
+
+        while len(self.particles) > count:
+            self.particles.pop()
+
+    def update(self, dt, width, height):
+        for particle in self.particles:
+            particle.update(dt, width, height)
+
+    def draw(self, screen):
+        for particle in self.particles:
+            particle.draw(screen)
