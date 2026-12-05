@@ -1,35 +1,31 @@
 
 import requests
 
-url = "https://api.open-meteo.com/v1/forecast"
 
-params = {
-    "latitude": 33.1972,
-    "longitude": -96.6398,
-    "current": "temperature_2m,rain,showers,precipitation,wind_speed_10m,wind_direction_10m,cloud_cover,is_day",
-    "timezone": "America/Chicago"
-}
+def get_weather(latitude, longitude):
+    url = "https://api.open-meteo.com/v1/forecast"
 
-response = requests.get(url, params=params, timeout=10)
+    params = {
+        "latitude": latitude,
+        "longitude": longitude,
+        "current": "temperature_2m,rain,showers,precipitation,"
+        "wind_speed_10m,wind_direction_10m,cloud_cover,is_day",
+        "timezone": "America/Chicago"
+    }
 
-data = response.json()
-current = data["current"]
+    response = requests.get(url, params=params, timeout=10)
+    response.raise_for_status()
 
-temperature = current["temperature_2m"]
-rain = current["rain"]
-showers = current["showers"]
-precipitation = current["precipitation"]
-wind_speed = current["wind_speed_10m"]
-wind_direction = current["wind_direction_10m"]
-cloud_cover = current["cloud_cover"]
-is_day = current["is_day"]
+    data = response.json()
+    current = data["current"]
 
-print("Current Weather - McKinney, TX")
-print(f"Temperature: {temperature} C")
-print(f"Rain: {rain} mm")
-print(f"Showers: {showers} mm")
-print(f"Precipitation: {precipitation} mm")
-print(f"Wind Speed: {wind_speed} km/h")
-print(f"Wind Direction: {wind_direction} degrees")
-print(f"Cloud Cover: {cloud_cover}%")
-print(f"Daytime: {bool(is_day)}")
+    return current
+
+if __name__ == "__main__":
+    weather = get_weather(33.1972, -96.6398)
+
+    print("Current Weather - McKinney, TX")
+    print(f"Temperature: {weather['temperature_2m']} C")
+    print(f"Rain: {weather['rain']} mm")
+    print(f"Wind Speed: {weather['wind_speed_10m']} km/h")
+    print(f"Cloud Cover: {weather['cloud_cover']}%")
