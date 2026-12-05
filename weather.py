@@ -12,5 +12,7 @@ params = {
 
 response = requests.get(url, params=params, timeout=10)
 
-print(response.status_code)
-print(response.json())
+data = response.json()
+current = data["current"]
+
+print(current)
