@@ -3,10 +3,11 @@ import os
 import pygame
 
 from display import Display
+from particles import RainParticle
 from ui import Menu
 
 FPS = 60
-BACKGROUND_COLOR = (25, 35, 50)
+BACKGROUND_COLOR = (0, 0, 0)
 
 
 def draw_scene(screen):
@@ -59,7 +60,10 @@ def main():
     clock = pygame.time.Clock()
     running = True
 
+    rain = RainParticle(display.screen.get_width() / 2, 0)
+
     while running:
+        dt = clock.tick(FPS) / 1000.0
         if display.expired():
             handle_action("Revert", display, menu)
 
@@ -81,6 +85,10 @@ def main():
             break
 
         draw_scene(display.screen)
+        width, height = display.screen.get_size()
+
+        rain.update(dt, width, height)
+        rain.draw(display.screen)
 
         menu.draw(
             display.screen,
@@ -89,7 +97,6 @@ def main():
         )
 
         pygame.display.flip()
-        clock.tick(FPS)
 
     pygame.quit()
 
