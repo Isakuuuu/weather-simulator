@@ -21,6 +21,7 @@ def get_weather(latitude, longitude):
 
     return current
 
+
 if __name__ == "__main__":
     weather = get_weather(33.1972, -96.6398)
 
