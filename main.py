@@ -63,7 +63,7 @@ def main():
     width, height = display.screen.get_size()
 
     rain = RainSystem()
-    rain.set_density(300, width, height)
+    rain.set_density(100, width, height)
 
     while running:
         dt = clock.tick(FPS) / 1000.0
