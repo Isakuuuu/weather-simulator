@@ -1,80 +1,85 @@
 
 import pygame
 
-pygame.init()
+from display import Display
+from ui import Menu
 
 FPS = 60
+BACKGROUND_COLOR = (25, 35, 50)
 
-DESKTOP_WIDTH, DESKTOP_HEIGHT = pygame.display.get_desktop_sizes()[0]
 
-WINDOW_WIDTH = min(1280, int(DESKTOP_WIDTH * 0.75))
-WINDOW_HEIGHT = min(720, int(DESKTOP_HEIGHT * 0.75))
+def draw_scene(screen):
+    screen.fill(BACKGROUND_COLOR)
 
-def set_display_mode(mode):
-    if mode == "Fullscreen":
-        return pygame.display.set_mode(
-            (DESKTOP_WIDTH, DESKTOP_HEIGHT), pygame.FULLSCREEN
+
+def handle_action(action, display, menu):
+    if action == "Quit":
+        return False
+
+    if action == "Apply display changes":
+        if display.request_mode(menu.display_choice):
+            menu.show("confirm")
+
+    elif action == "Keep changes":
+        display.keep()
+        menu.display_choice = display.mode
+        menu.show("display")
+
+    elif action == "Revert":
+        display.revert()
+        menu.display_choice = display.mode
+        menu.show("display")
+
+    return True
+
+
+def main():
+    pygame.init()
+
+    display = Display()
+
+    print("Desktop:", pygame.display.get_desktop_sizes())
+    print("Surface:", display.screen.get_size())
+
+    menu = Menu(display.mode)
+
+    clock = pygame.time.Clock()
+    running = True
+
+    while running:
+        if display.expired():
+            handle_action("Revert", display, menu)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+                break
+
+            action = menu.handle_event(
+                event, display.screen, display.mode
+            )
+
+            running = handle_action(action, display, menu)
+
+            if not running:
+                break
+
+        if not running:
+            break
+
+        draw_scene(display.screen)
+
+        menu.draw(
+            display.screen,
+            display.mode,
+            display.seconds_left()
         )
 
-    if mode == "Borderless":
-        surface = pygame.display.set_mode(
-            (DESKTOP_WIDTH, DESKTOP_HEIGHT), pygame.NOFRAME
-        )
-        pygame.display.set_window_position((0, 0))
-        return surface
+        pygame.display.flip()
+        clock.tick(FPS)
 
-    surface = pygame.display.set_mode(
-        (WINDOW_WIDTH, WINDOW_HEIGHT), pygame.RESIZABLE
-    )
-
-    x = (DESKTOP_WIDTH - WINDOW_WIDTH) // 2
-    y = (DESKTOP_HEIGHT - WINDOW_HEIGHT) // 2
-
-    pygame.display.set_window_position((x, y))
-
-    return surface
-
-display_mode = "Borderless"
-screen = set_display_mode(display_mode)
-
-pygame.display.set_caption("Live Weather Simulator")
-
-clock = pygame.time.Clock()
-running = True
-
-font = pygame.font.Font(None, 28)
-
-controls_text = font.render(
-    "F1 - Fullscreen | F2 - Borderless | F3 - Windowed | ESC - Quit",
-    True,
-    (220, 225, 235))
-
-while running:
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT or (
-            event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE
-        ):
-            running = False
-
-        elif event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_F1:
-                display_mode = "Fullscreen"
-                screen = set_display_mode(display_mode)
-
-            elif event.key == pygame.K_F2:
-                display_mode = "Borderless"
-                screen = set_display_mode(display_mode)
-
-            elif event.key == pygame.K_F3:
-                display_mode = "Windowed"
-                screen = set_display_mode(display_mode)
+    pygame.quit()
 
 
-    screen.fill((25, 35, 50))
-
-    screen.blit(controls_text, (20, 20))
-
-    pygame.display.flip()
-    clock.tick(FPS)
-
-pygame.quit()
+if __name__ == "__main__":
+    main()
