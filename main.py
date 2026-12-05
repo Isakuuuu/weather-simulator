@@ -1,4 +1,5 @@
 import os
+import random
 
 import pygame
 
@@ -60,7 +61,17 @@ def main():
     clock = pygame.time.Clock()
     running = True
 
-    rain = RainParticle(display.screen.get_width() / 2, 0)
+    width, height = display.screen.get_size()
+
+    rain_particles = []
+
+    for _ in range(300):
+        particle = RainParticle(
+            random.uniform(0, width),
+            random.uniform(0, height)
+        )
+
+        rain_particles.append(particle)
 
     while running:
         dt = clock.tick(FPS) / 1000.0
@@ -85,10 +96,12 @@ def main():
             break
 
         draw_scene(display.screen)
+        
         width, height = display.screen.get_size()
 
-        rain.update(dt, width, height)
-        rain.draw(display.screen)
+        for particle in rain_particles:
+            particle.update(dt, width, height)
+            particle.draw(display.screen)
 
         menu.draw(
             display.screen,
