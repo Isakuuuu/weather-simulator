@@ -6,9 +6,9 @@ import pygame
 DISPLAY_MODES = ("Fullscreen", "Borderless", "Windowed")
 
 FONT_SIZES = {
-    "Small": 18,
-    "Medium": 21,
-    "Large": 25
+    "Small": 12,
+    "Medium": 15,
+    "Large": 18
 }
 
 MENU_ITEMS = {
@@ -136,6 +136,7 @@ def draw_arrow(screen, rect, direction, scale):
 
 class Menu:
     def __init__(self, display_mode):
+        self.confirm_return_page = "display"
         self.page = "scene"
         self.selected = 0
 
@@ -146,15 +147,17 @@ class Menu:
         self.page = page
         self.selected = 1 if page == "confirm" else 0
 
-    def back(self):
+    def back(self, current_mode):
         if self.page == "confirm":
             return "Revert"
+
+        if self.page == "display" and self.display_choice != current_mode:
+            return "Apply and back"
 
         previous_pages = {
             "scene": "settings",
             "settings": "scene",
-            "display": "settings"
-        }
+            "display": "settings"}
 
         self.show(previous_pages[self.page])
         return None
@@ -184,7 +187,7 @@ class Menu:
             self.show("display")
 
         elif label == "Back":
-            return self.back()
+            return self.back(current_mode)
 
         elif label in SELECTORS:
             self.cycle(label, 1)
@@ -207,7 +210,7 @@ class Menu:
 
     def handle_keyboard(self, event, rows, current_mode):
         if event.key == pygame.K_ESCAPE:
-            return self.back()
+            return self.back(current_mode)
 
         if event.key in (pygame.K_w, pygame.K_UP):
             self.selected = (self.selected - 1) % len(rows)

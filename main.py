@@ -1,3 +1,4 @@
+import os
 
 import pygame
 
@@ -16,30 +17,42 @@ def handle_action(action, display, menu):
     if action == "Quit":
         return False
 
-    if action == "Apply display changes":
+    if action in ("Apply display changes", "Apply and back"):
+        menu.confirm_return_page = (
+            "settings" if action == "Apply and back"
+            else "display"
+        )
+
         if display.request_mode(menu.display_choice):
             menu.show("confirm")
 
     elif action == "Keep changes":
         display.keep()
         menu.display_choice = display.mode
-        menu.show("display")
+        menu.show(menu.confirm_return_page)
 
     elif action == "Revert":
         display.revert()
         menu.display_choice = display.mode
-        menu.show("display")
+        menu.show(menu.confirm_return_page)
 
     return True
 
 
 def main():
+    os.environ["SDL_WINDOWS_DPI_AWARENESS"] = "permonitorv2"
+    os.environ["SDL_WINDOWS_DPI_SCALING"] = "0"
+    
     pygame.init()
 
     display = Display()
 
     print("Desktop:", pygame.display.get_desktop_sizes())
     print("Surface:", display.screen.get_size())
+    print("Window:", pygame.display.get_window_size())
+    print("Supported resolutions:", pygame.display.list_modes())
+    print("Refresh rate:", pygame.display.get_current_refresh_rate())
+    print("VSync:", pygame.display.is_vsync())
 
     menu = Menu(display.mode)
 
