@@ -97,7 +97,7 @@ def main():
 
         width, height = display.screen.get_size()
 
-        rain.update(dt, width, height, 250)
+        rain.update(dt, width, height, -600)
         rain.draw(display.screen)
 
         menu.draw(

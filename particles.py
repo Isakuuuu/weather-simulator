@@ -9,6 +9,7 @@ class RainParticle:
         self.y = y
 
         self.speed = random.uniform(500, 1000)
+        self.wind_x = 0.0
         self.length = random.randint(12, 28)
         self.thickness = random.randint(1, 2)
 
@@ -25,8 +26,11 @@ class RainParticle:
         self.y = 0
 
     def update(self, dt, width, height, wind_x):
+        self.wind_x = wind_x
+
         self.y += self.speed * dt
         self.x += wind_x * dt
+
 
         if self.x >= width:
             self.x = 0
@@ -37,13 +41,14 @@ class RainParticle:
             self.reset(width)
 
     def draw(self, screen):
+        offset_x = (self.wind_x / self.speed) * self.length
+
         pygame.draw.line(
             screen,
             self.color,
-            (self.x, self.y - self.length),
-            (self.x, self.y),
-            self.thickness
-        )
+            (self.x - offset_x, self.y - self.length),
+            (self.x, self.y), self.thickness
+            )
 
 
 class RainSystem:
