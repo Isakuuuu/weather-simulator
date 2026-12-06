@@ -5,6 +5,7 @@ import pygame
 from display import Display
 from particles import RainSystem
 from ui import Menu
+from weather import get_rain_rate, get_weather
 
 FPS = 60
 BACKGROUND_COLOR = (0, 0, 0)
@@ -46,6 +47,11 @@ def main():
     
     pygame.init()
 
+    weather = get_weather(33.1972, -96.6398)
+    rain_rate = get_rain_rate(weather)
+
+    print(f"Rainfall rate: {rain_rate:.2f} mm/h")
+
     display = Display()
 
     print("Desktop:", pygame.display.get_desktop_sizes())
@@ -63,7 +69,7 @@ def main():
     width, height = display.screen.get_size()
 
     rain = RainSystem()
-    rain.set_density(100, width, height)
+    rain.set_rainfall(3.0, width, height)
 
     while running:
         dt = clock.tick(FPS) / 1000.0

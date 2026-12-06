@@ -61,6 +61,12 @@ class RainSystem:
         while len(self.particles) > count:
             self.particles.pop()
 
+    def set_rainfall(self, rain_rate, width, height):
+        count = round(rain_rate * 100)
+        count = max(0, min(count, 1500))
+
+        self.set_density(count, width, height)
+
     def update(self, dt, width, height):
         for particle in self.particles:
             particle.update(dt, width, height)

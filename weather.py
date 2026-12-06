@@ -22,6 +22,13 @@ def get_weather(latitude, longitude):
     return current
 
 
+def get_rain_rate(weather):
+    rainfall = weather["rain"] + weather["showers"]
+    interval_hours = weather["interval"] / 3600
+
+    return rainfall / interval_hours
+
+
 if __name__ == "__main__":
     weather = get_weather(33.1972, -96.6398)
 
