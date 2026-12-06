@@ -69,7 +69,7 @@ def main():
     width, height = display.screen.get_size()
 
     rain = RainSystem()
-    rain.set_rainfall(rain_rate, width, height)
+    rain.set_rainfall(3.0, width, height)
 
     while running:
         dt = clock.tick(FPS) / 1000.0
@@ -97,7 +97,7 @@ def main():
 
         width, height = display.screen.get_size()
 
-        rain.update(dt, width, height)
+        rain.update(dt, width, height, 250)
         rain.draw(display.screen)
 
         menu.draw(

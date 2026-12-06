@@ -24,11 +24,14 @@ class RainParticle:
         self.x = random.uniform(0, width)
         self.y = 0
 
-    def update(self, dt, width, height):
+    def update(self, dt, width, height, wind_x):
         self.y += self.speed * dt
+        self.x += wind_x * dt
 
         if self.x >= width:
-            self.x = random.uniform(0, width)
+            self.x = 0
+        elif self.x < 0:
+            self.x = width
 
         if self.y - self.length > height:
             self.reset(width)
@@ -67,9 +70,9 @@ class RainSystem:
 
         self.set_density(count, width, height)
 
-    def update(self, dt, width, height):
+    def update(self, dt, width, height, wind_x):
         for particle in self.particles:
-            particle.update(dt, width, height)
+            particle.update(dt, width, height, wind_x)
 
     def draw(self, screen):
         for particle in self.particles:
