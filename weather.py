@@ -1,3 +1,4 @@
+import math
 
 import requests
 
@@ -29,6 +30,17 @@ def get_rain_rate(weather):
     return rainfall / interval_hours
 
 
+def get_wind_velocity(weather):
+    speed = weather["wind_speed_10m"]
+    direction = weather["wind_direction_10m"]
+
+    angle = math.radians(direction)
+
+    wind_x = -math.sin(angle) * speed * 10
+
+    return wind_x
+
+
 if __name__ == "__main__":
     weather = get_weather(33.1972, -96.6398)
 
@@ -37,3 +49,8 @@ if __name__ == "__main__":
     print(f"Rain: {weather['rain']} mm")
     print(f"Wind Speed: {weather['wind_speed_10m']} km/h")
     print(f"Cloud Cover: {weather['cloud_cover']}%")
+
+    wind_x = get_wind_velocity(weather)
+
+    print(f"Wind Direction: {weather['wind_direction_10m']} degrees")
+    print(f"Horizontal Velocity: {wind_x:.2f} px/s")
