@@ -3,6 +3,7 @@ import os
 import pygame
 
 from display import Display
+from environment import get_sky_color
 from particles import RainSystem
 from ui import Menu
 from weather import get_rain_rate, get_weather, get_wind_velocity
@@ -11,8 +12,8 @@ FPS = 60
 BACKGROUND_COLOR = (0, 0, 0)
 
 
-def draw_scene(screen):
-    screen.fill(BACKGROUND_COLOR)
+def draw_scene(screen, sky_color):
+    screen.fill(sky_color)
 
 
 def handle_action(action, display, menu):
@@ -50,6 +51,8 @@ def main():
     weather = get_weather(33.1972, -96.6398)
     rain_rate = get_rain_rate(weather)
     wind_x = get_wind_velocity(weather)
+
+    sky_color = get_sky_color(weather["is_day"])
 
     print(f"Rainfall rate: {rain_rate:.2f} mm/h")
 
@@ -94,7 +97,7 @@ def main():
         if not running:
             break
 
-        draw_scene(display.screen)
+        draw_scene(display.screen, sky_color)
 
         width, height = display.screen.get_size()
 
