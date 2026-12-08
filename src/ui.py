@@ -383,16 +383,30 @@ class Menu:
         if self.page != "confirm":
             close_rect = get_close_rect(panel, scale)
 
+            hovered = close_rect.collidepoint(pygame.mouse.get_pos())
+            color = HOVER_COLOR if hovered else ROW_COLOR
+
             draw_glass(
-                screen, close_rect, ROW_COLOR,
+                screen, close_rect, color,
                 close_rect.height // 2
             )
 
-            draw_text(
-                screen, "×",
-                round(18 * scale),
-                close_rect.center,
-                anchor="center"
+            x, y = close_rect.center
+            size = max(1, round(4 * scale))
+            thickness = max(1, round(2 * scale))
+
+            pygame.draw.line(
+                screen, TEXT,
+                (x - size, y - size),
+                (x + size, y + size),
+                thickness
+            )
+
+            pygame.draw.line(
+                screen, TEXT,
+                (x + size, y - size),
+                (x - size, y + size),
+                thickness
             )
 
 
@@ -449,6 +463,7 @@ class Menu:
 class WeatherControls:
     def __init__(self):
         self.mode = "Live"
+        self.live_status = "Offline"
         self.time_of_day = "Day"
         self.rain_level = "Off"
         self.cloud_level = "Low"
@@ -502,10 +517,14 @@ class WeatherControls:
         rain_rate = get_rain_rate(weather)
         clouds = weather["cloud_cover"]
 
-        location = (
-            "McKinney, TX" if self.mode == "Live"
-            else "Simulated weather"
-        )
+        if self.mode == "Manual":
+            location = "Simulated weather"
+
+        elif self.live_status == "Offline":
+            location = "Fallback weather"
+
+        else:
+            location = "McKinney, TX"
 
         lines = [
             (location, 11, 9),
@@ -533,10 +552,20 @@ class WeatherControls:
             status.height // 2
         )
 
-        dot_color = (
-            (255, 70, 70) if self.mode == "Live"
-            else (140, 140, 140)
+        status_text = (
+            self.live_status
+            if self.mode == "Live"
+            else "Manual"
         )
+
+        status_colors = {
+            "Live": (255, 70, 70),
+            "Manual": (140, 140, 140),
+            "Offline": (230, 170, 60),
+            "Stale": (230, 170, 60)
+        }
+
+        dot_color = status_colors[status_text]
 
         pygame.draw.circle(
             screen, dot_color,
@@ -548,7 +577,7 @@ class WeatherControls:
         )
 
         draw_text(
-            screen, f"{self.mode.upper()} MODE",
+            screen, f"{status_text.upper()} MODE",
             round(10 * scale),
             (
                 status.x + round(30 * scale),

@@ -85,13 +85,22 @@ def get_weather(latitude, longitude):
         "timezone": "America/Chicago"
     }
 
-    response = requests.get(url, params=params, timeout=10)
+    response = requests.get(url, params=params, timeout=3)
     response.raise_for_status()
 
     data = response.json()
     current = data["current"]
 
     return current
+
+
+def try_get_weather(latitude, longitude):
+    try:
+        return get_weather(latitude, longitude)
+
+    except (requests.RequestException, KeyError, ValueError) as error:
+        print(f"Weather API error: {error}")
+        return None
 
 
 def get_rain_rate(weather):

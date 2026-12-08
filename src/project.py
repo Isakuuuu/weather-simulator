@@ -11,9 +11,16 @@ from environment import (
 )
 from particles import RainSystem
 from ui import Menu, WeatherControls
-from weather import get_custom_weather, get_rain_rate, get_weather, get_wind_velocity
+from weather import (
+    get_custom_weather,
+    get_rain_rate,
+    get_wind_velocity,
+    try_get_weather,
+)
 
 FPS = 60
+
+WEATHER_REFRESH_MS = 300000
 
 def draw_scene(screen, sky_color, horizon_color):
     width, height = screen.get_size()
@@ -78,8 +85,15 @@ def main():
     
     pygame.init()
 
-    live_weather = get_weather(33.1972, -96.6398)
+    live_weather = try_get_weather(33.1972, -96.6398)
+
+    has_live_weather = live_weather is not None
+
+    if live_weather is None:
+        live_weather = get_custom_weather(1, "Off", "Low")
+
     weather = live_weather
+
     rain_rate = get_rain_rate(weather)
     wind_x = get_wind_velocity(weather)
 
@@ -100,6 +114,12 @@ def main():
 
     menu = Menu(display.mode)
     controls = WeatherControls()
+
+    controls.live_status = (
+        "Live" if has_live_weather else "Offline"
+    )
+
+    next_refresh = pygame.time.get_ticks() + WEATHER_REFRESH_MS
 
     clock = pygame.time.Clock()
     running = True
@@ -155,6 +175,33 @@ def main():
 
         if not running:
             break
+
+        # Refresh live weather
+        if (
+            controls.mode == "Live"
+            and pygame.time.get_ticks() >= next_refresh
+        ):
+            updated_weather = try_get_weather(33.1972, -96.6398)
+
+            if updated_weather is not None:
+                live_weather = updated_weather
+                weather = live_weather
+
+                has_live_weather = True
+                controls.live_status = "Live"
+
+                wind_x, sky_color, horizon_color = apply_weather(
+                    weather, rain, display.screen
+                )
+
+            else:
+                controls.live_status = (
+                    "Stale" if has_live_weather else "Offline"
+                )
+
+            next_refresh = (
+                pygame.time.get_ticks() + WEATHER_REFRESH_MS
+            )
 
         draw_scene(display.screen, sky_color, horizon_color)
 
