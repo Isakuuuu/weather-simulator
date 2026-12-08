@@ -1,3 +1,6 @@
+from functools import lru_cache
+
+import pygame
 
 
 def lerp(a, b, t):
@@ -23,6 +26,38 @@ def get_sky_color(is_day, cloud_cover):
     t = cloud_cover / 100
 
     return lerp_color(clear, overcast, t)
+
+
+def get_horizon_color(is_day, cloud_cover):
+    if is_day == 1:
+        clear = (244, 220, 177)
+        overcast = (180, 179, 174)
+    else:
+        clear = (48, 40, 60)
+        overcast = (77, 76, 72)
+
+    t = cloud_cover / 100
+
+    return lerp_color(clear, overcast, t)
+
+
+@lru_cache(maxsize=2)
+def get_sky_gradient(width, height, sky_color, horizon_color):
+    gradient = pygame.Surface((width, height))
+
+    for y in range(height):
+        t = y / max(1, height - 1)
+
+        color = lerp_color(sky_color, horizon_color, t)
+
+        pygame.draw.line(
+            gradient,
+            color,
+            (0, y),
+            (width - 1, y)
+        )
+
+    return gradient
 
 
 if __name__ == "__main__":
