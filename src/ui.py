@@ -1,7 +1,8 @@
-
 from functools import lru_cache
 
 import pygame
+
+from weather import WEATHER_PRESETS
 
 DISPLAY_MODES = ("Fullscreen", "Borderless", "Windowed")
 
@@ -13,7 +14,17 @@ FONT_SIZES = {
 
 MENU_ITEMS = {
     "scene": ("Settings",),
-    "settings": ("Display settings", "Back", "Quit"),
+    "settings": (
+        "Weather settings",
+        "Display settings",
+        "Back",
+        "Quit"
+    ),
+    "weather": (
+        "Live weather",
+        *WEATHER_PRESETS,
+        "Back"
+    ),
     "display": (
         "Display mode",
         "Text size",
@@ -157,7 +168,9 @@ class Menu:
         previous_pages = {
             "scene": "settings",
             "settings": "scene",
-            "display": "settings"}
+            "display": "settings",
+            "weather": "settings"
+        }
 
         self.show(previous_pages[self.page])
         return None
@@ -181,6 +194,9 @@ class Menu:
     def activate(self, label, current_mode):
         if label == "Settings":
             self.show("settings")
+
+        elif label == "Weather settings":
+            self.show("weather")
 
         elif label == "Display settings":
             self.display_choice = current_mode
@@ -292,7 +308,8 @@ class Menu:
         titles = {
             "settings": "SETTINGS",
             "display": "DISPLAY SETTINGS",
-            "confirm": "KEEP DISPLAY CHANGES?"
+            "confirm": "KEEP DISPLAY CHANGES?",
+            "weather": "WEATHER SETTINGS",
         }
 
         if self.page == "confirm":

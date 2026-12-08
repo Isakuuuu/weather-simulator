@@ -46,6 +46,27 @@ def handle_action(action, display, menu):
     return True
 
 
+def apply_weather(weather, rain, screen):
+    width, height = screen.get_size()
+
+    rain_rate = get_rain_rate(weather)
+    wind_x = get_wind_velocity(weather)
+
+    sky_color = get_sky_color(
+        weather["is_day"],
+        weather["cloud_cover"]
+    )
+
+    horizon_color = get_horizon_color(
+        weather["is_day"],
+        weather["cloud_cover"]
+    )
+
+    rain.set_rainfall(rain_rate, width, height)
+
+    return wind_x, sky_color, horizon_color
+
+
 def main():
     os.environ["SDL_WINDOWS_DPI_AWARENESS"] = "permonitorv2"
     os.environ["SDL_WINDOWS_DPI_SCALING"] = "0"
