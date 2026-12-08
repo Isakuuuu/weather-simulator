@@ -2,7 +2,7 @@ from functools import lru_cache
 
 import pygame
 
-from weather import WEATHER_PRESETS
+from weather import get_rain_rate
 
 DISPLAY_MODES = ("Fullscreen", "Borderless", "Windowed")
 
@@ -15,15 +15,9 @@ FONT_SIZES = {
 MENU_ITEMS = {
     "scene": ("Settings",),
     "settings": (
-        "Weather settings",
-        "Display settings",
-        "Back",
+        "Display settings", 
+        "Back", 
         "Quit"
-    ),
-    "weather": (
-        "Live weather",
-        *WEATHER_PRESETS,
-        "Back"
     ),
     "display": (
         "Display mode",
@@ -37,12 +31,20 @@ MENU_ITEMS = {
 SELECTORS = ("Display mode", "Text size")
 
 # UI color palette
-TEXT = (235, 240, 243)
-MUTED_TEXT = (160, 180, 190)
-ACCENT = (145, 199, 194)
-ROW_COLOR = (38, 54, 65)
-SELECTED_COLOR = (54, 80, 90)
-VALUE_COLOR = (23, 40, 47)
+TEXT = (245, 245, 245)
+MUTED_TEXT = (190, 190, 190)
+ACCENT = (225, 225, 225)
+
+PANEL_COLOR = (24, 24, 27, 215)
+ROW_COLOR = (48, 48, 52, 235)
+SELECTED_COLOR = (100, 100, 105, 245)
+VALUE_COLOR = (32, 32, 35, 240)
+
+BORDER_COLOR = (150, 150, 155, 180)
+
+RADIUS_LARGE = 22
+RADIUS_MEDIUM = 16
+RADIUS_SMALL = 12
 
 
 # Layout and rendering utilities
@@ -83,13 +85,29 @@ def scaled_rect(scale, x, y, width, height):
     )
 
 
+def draw_glass(screen, rect, color, radius):
+    surface = pygame.Surface(rect.size, pygame.SRCALPHA)
+
+    pygame.draw.rect(
+        surface, color, surface.get_rect(),
+        border_radius=radius
+    )
+
+    pygame.draw.rect(
+        surface, BORDER_COLOR, surface.get_rect(),
+        width=1, border_radius=radius
+    )
+
+    screen.blit(surface, rect.topleft)
+
+
 def get_layout(screen, page):
     scale = get_scale(screen)
     items = MENU_ITEMS[page]
 
     if page == "scene":
         return None, [
-            ("Settings", scaled_rect(scale, 24, 24, 220, 46))
+            ("Settings", scaled_rect(scale, 24, 24, 340, 46))
         ]
 
     panel = scaled_rect(
@@ -154,9 +172,11 @@ class Menu:
         self.display_choice = display_mode
         self.font_size = "Medium"
 
+
     def show(self, page):
         self.page = page
         self.selected = 1 if page == "confirm" else 0
+
 
     def back(self, current_mode):
         if self.page == "confirm":
@@ -168,12 +188,12 @@ class Menu:
         previous_pages = {
             "scene": "settings",
             "settings": "scene",
-            "display": "settings",
-            "weather": "settings"
+            "display": "settings"
         }
 
         self.show(previous_pages[self.page])
         return None
+
 
     def cycle(self, label, direction):
         if label == "Display mode":
@@ -191,12 +211,10 @@ class Menu:
                 (index + direction) % len(sizes)
             ]
 
+
     def activate(self, label, current_mode):
         if label == "Settings":
             self.show("settings")
-
-        elif label == "Weather settings":
-            self.show("weather")
 
         elif label == "Display settings":
             self.display_choice = current_mode
@@ -213,6 +231,7 @@ class Menu:
 
         return None
 
+
     def handle_event(self, event, screen, current_mode):
         _, rows = get_layout(screen, self.page)
 
@@ -223,6 +242,7 @@ class Menu:
             return self.handle_mouse(event, rows, current_mode)
 
         return None
+
 
     def handle_keyboard(self, event, rows, current_mode):
         if event.key == pygame.K_ESCAPE:
@@ -246,6 +266,7 @@ class Menu:
             )
 
         return None
+
 
     def handle_mouse(self, event, rows, current_mode):
         for index, (label, rect) in enumerate(rows):
@@ -295,21 +316,19 @@ class Menu:
                 font_size, index == self.selected
             )
 
+
     def draw_panel(self, screen, panel, scale, font_size,
                    current_mode, seconds_left):
 
-        screen.blit(get_panel(panel.size), panel.topleft)
-
-        pygame.draw.rect(
-            screen, (80, 100, 112), panel,
-            width=max(1, int(scale))
+        draw_glass(
+            screen, panel, PANEL_COLOR,
+            round(RADIUS_LARGE * scale)
         )
 
         titles = {
             "settings": "SETTINGS",
             "display": "DISPLAY SETTINGS",
-            "confirm": "KEEP DISPLAY CHANGES?",
-            "weather": "WEATHER SETTINGS",
+            "confirm": "KEEP DISPLAY CHANGES?"
         }
 
         if self.page == "confirm":
@@ -345,17 +364,27 @@ class Menu:
             color=MUTED_TEXT
         )
 
+
     def draw_row(self, screen, label, rect, scale,
                  font_size, selected):
 
         color = SELECTED_COLOR if selected else ROW_COLOR
 
-        pygame.draw.rect(screen, color, rect)
+        if self.page == "scene":
+            color = PANEL_COLOR
+
+        draw_glass(
+            screen, rect, color,
+            round(RADIUS_MEDIUM * scale)
+        )
 
         if label in SELECTORS:
             value_rect, left, right = selector_parts(rect)
 
-            pygame.draw.rect(screen, VALUE_COLOR, value_rect)
+            draw_glass(
+                screen, value_rect, VALUE_COLOR,
+                round(RADIUS_SMALL * scale)
+            )
 
             value = (
                 self.display_choice
@@ -383,14 +412,232 @@ class Menu:
             anchor="midleft"
         )
 
-        if selected:
-            pygame.draw.rect(
-                screen, ACCENT, rect,
-                width=max(1, int(scale))
+
+class WeatherControls:
+    def __init__(self):
+        self.mode = "Live"
+        self.time_of_day = "Day"
+        self.condition = "Clear"
+        self.manual_visibility = 0.0
+
+
+    def get_layout(self, screen):
+        scale = get_scale(screen)
+
+        panel = scaled_rect(scale, 24, 246, 340, 264)
+
+        buttons = [
+            ("Live", scaled_rect(scale, 6, 6, 162, 44)),
+            ("Manual", scaled_rect(scale, 172, 6, 162, 44)),
+            ("Day", scaled_rect(scale, 12, 100, 154, 36)),
+            ("Night", scaled_rect(scale, 174, 100, 154, 36)),
+            ("Clear", scaled_rect(scale, 12, 166, 154, 38)),
+            ("Overcast", scaled_rect(scale, 174, 166, 154, 38)),
+            ("Rain", scaled_rect(scale, 12, 212, 154, 38)),
+            ("Heavy rain", scaled_rect(scale, 174, 212, 154, 38))
+        ]
+
+        return panel, buttons
+
+
+    def draw_info(self, screen, weather):
+        scale = get_scale(screen)
+
+        card = scaled_rect(scale, 24, 84, 340, 150)
+
+        draw_glass(
+            screen, card, PANEL_COLOR,
+            round(RADIUS_LARGE * scale)
+        )
+
+        temperature = weather["temperature_2m"] * 9 / 5 + 32
+        wind = weather["wind_speed_10m"] / 1.609344
+        rain_rate = get_rain_rate(weather)
+        clouds = weather["cloud_cover"]
+
+        location = (
+            "McKinney, TX" if self.mode == "Live"
+            else "Simulated weather"
+        )
+
+        lines = [
+            (location, 13, 12),
+            (f"{temperature:.0f} F", 30, 32),
+            (f"Wind: {wind:.0f} mph", 12, 76),
+            (f"Cloud coverage: {clouds}%", 12, 96),
+            (f"Rainfall: {rain_rate:.1f} mm/h", 12, 116)
+        ]
+
+        for text, size, y in lines:
+            draw_text(
+                screen, text, round(size * scale),
+                (
+                    card.x + round(16 * scale),
+                    card.y + round(y * scale)
+                )
             )
 
-            pygame.draw.rect(
-                screen, ACCENT,
-                (rect.left, rect.top,
-                 max(1, int(3 * scale)), rect.height)
+        # Mode indicator
+        status = scaled_rect(scale, 0, 24, 170, 36)
+        status.right = screen.get_width() - round(24 * scale)
+
+        draw_glass(
+            screen, status, PANEL_COLOR,
+            status.height // 2
+        )
+
+        dot_color = (
+            (255, 70, 70) if self.mode == "Live"
+            else (140, 140, 140)
+        )
+
+        pygame.draw.circle(
+            screen, dot_color,
+            (
+                status.x + round(18 * scale),
+                status.centery
+            ),
+            max(1, round(4 * scale))
+        )
+
+        draw_text(
+            screen, f"{self.mode.upper()} MODE",
+            round(12 * scale),
+            (
+                status.x + round(30 * scale),
+                status.centery
+            ),
+            anchor="midleft"
+        )
+
+
+    def draw(self, screen, weather, dt):
+        scale = get_scale(screen)
+        panel, buttons = self.get_layout(screen)
+
+        self.draw_info(screen, weather)
+
+        surface = pygame.Surface(
+            panel.size, pygame.SRCALPHA
+        )
+
+        # Live / Manual pill
+        toggle = scaled_rect(scale, 0, 0, 340, 56)
+
+        draw_glass(
+            surface, toggle, PANEL_COLOR,
+            toggle.height // 2
+        )
+
+        for label, rect in buttons[:2]:
+            color = (
+                SELECTED_COLOR if label == self.mode
+                else ROW_COLOR
             )
+
+            draw_glass(
+                surface, rect, color,
+                rect.height // 2
+            )
+
+            draw_text(
+                surface, label, round(14 * scale),
+                rect.center, anchor="center"
+            )
+
+        screen.blit(surface, panel.topleft)
+
+        # Manual panel animation
+        if self.mode == "Manual":
+            self.manual_visibility = min(
+                1.0, self.manual_visibility + dt * 6
+            )
+        else:
+            self.manual_visibility = max(
+                0.0, self.manual_visibility - dt * 6
+            )
+
+        if self.manual_visibility == 0:
+            return
+
+        manual = pygame.Surface(
+            panel.size, pygame.SRCALPHA
+        )
+
+        manual_rect = scaled_rect(
+            scale, 0, 68, 340, 196
+        )
+
+        draw_glass(
+            manual, manual_rect, PANEL_COLOR,
+            round(RADIUS_LARGE * scale)
+        )
+
+        draw_text(
+            manual, "TIME OF DAY",
+            round(10 * scale),
+            (round(12 * scale), round(82 * scale))
+        )
+
+        draw_text(
+            manual, "WEATHER CONDITIONS",
+            round(10 * scale),
+            (round(12 * scale), round(148 * scale))
+        )
+
+        for label, rect in buttons[2:]:
+            color = (
+                SELECTED_COLOR
+                if label in (self.time_of_day, self.condition)
+                else ROW_COLOR
+            )
+
+            draw_glass(
+                manual, rect, color,
+                round(RADIUS_MEDIUM * scale)
+            )
+
+            draw_text(
+                manual, label, round(14 * scale),
+                rect.center, anchor="center"
+            )
+
+        manual.set_alpha(
+            round(self.manual_visibility * 255)
+        )
+
+        screen.blit(manual, panel.topleft)
+
+
+    def handle_event(self, event, screen):
+        if event.type != pygame.MOUSEBUTTONDOWN:
+            return False
+
+        if event.button != 1:
+            return False
+
+        panel, buttons = self.get_layout(screen)
+        if self.mode == "Live":
+            buttons = buttons[:2]
+
+        mouse_pos = (
+            event.pos[0] - panel.x,
+            event.pos[1] - panel.y
+        )
+
+        for label, rect in buttons:
+            if not rect.collidepoint(mouse_pos):
+                continue
+
+            if label in ("Live", "Manual"):
+                self.mode = label
+
+            elif label in ("Day", "Night"):
+                self.time_of_day = label
+
+            else:
+                self.condition = label
+
+            return True
+
+        return False

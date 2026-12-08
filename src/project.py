@@ -5,14 +5,8 @@ import pygame
 from display import Display
 from environment import get_horizon_color, get_sky_color, get_sky_gradient
 from particles import RainSystem
-from ui import Menu
-from weather import (
-    WEATHER_PRESETS,
-    get_demo_weather,
-    get_rain_rate,
-    get_weather,
-    get_wind_velocity,
-    )
+from ui import Menu, WeatherControls
+from weather import get_manual_weather, get_rain_rate, get_weather, get_wind_velocity
 
 FPS = 60
 
@@ -100,6 +94,7 @@ def main():
     print("VSync:", pygame.display.is_vsync())
 
     menu = Menu(display.mode)
+    controls = WeatherControls()
 
     clock = pygame.time.Clock()
     running = True
@@ -112,8 +107,6 @@ def main():
         weather, rain, display.screen
     )
 
-    weather_mode = "Live"
-
     while running:
         dt = clock.tick(FPS) / 1000.0
         if display.expired():
@@ -124,27 +117,30 @@ def main():
                 running = False
                 break
 
-            action = menu.handle_event(
-                event, display.screen, display.mode
-            )
+            if menu.page == "scene" and controls.handle_event(
+                event, display.screen
+            ):
+                if controls.mode == "Live":
+                    weather = live_weather
 
-            if action == "Live weather":
-                weather = live_weather
-                weather_mode = "Live"
+                else:
+                    is_day = 1 if controls.time_of_day == "Day" else 0
 
-            elif action in WEATHER_PRESETS:
-                weather = get_demo_weather(action)
-                weather_mode = "Manual"
+                    weather = get_manual_weather(
+                        is_day, controls.condition
+                    )
 
-            else:
-                running = handle_action(action, display, menu)
-
-            if action == "Live weather" or action in WEATHER_PRESETS:
                 wind_x, sky_color, horizon_color = apply_weather(
                     weather, rain, display.screen
                 )
 
-                print(f"Weather mode: {weather_mode}")
+                continue
+
+            action = menu.handle_event(
+                event, display.screen, display.mode
+            )
+
+            running = handle_action(action, display, menu)
 
             if not running:
                 break
@@ -164,6 +160,9 @@ def main():
             display.mode,
             display.seconds_left()
         )
+
+        if menu.page == "scene":
+            controls.draw(display.screen, weather, dt)
 
         pygame.display.flip()
 
