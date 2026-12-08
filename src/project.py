@@ -6,7 +6,13 @@ from display import Display
 from environment import get_horizon_color, get_sky_color, get_sky_gradient
 from particles import RainSystem
 from ui import Menu
-from weather import get_rain_rate, get_weather, get_wind_velocity
+from weather import (
+    WEATHER_PRESETS,
+    get_demo_weather,
+    get_rain_rate,
+    get_weather,
+    get_wind_velocity,
+    )
 
 FPS = 60
 
@@ -73,7 +79,8 @@ def main():
     
     pygame.init()
 
-    weather = get_weather(33.1972, -96.6398)
+    live_weather = get_weather(33.1972, -96.6398)
+    weather = live_weather
     rain_rate = get_rain_rate(weather)
     wind_x = get_wind_velocity(weather)
 
@@ -100,7 +107,12 @@ def main():
     width, height = display.screen.get_size()
 
     rain = RainSystem()
-    rain.set_rainfall(rain_rate, width, height)
+
+    wind_x, sky_color, horizon_color = apply_weather(
+        weather, rain, display.screen
+    )
+
+    weather_mode = "Live"
 
     while running:
         dt = clock.tick(FPS) / 1000.0
@@ -116,7 +128,23 @@ def main():
                 event, display.screen, display.mode
             )
 
-            running = handle_action(action, display, menu)
+            if action == "Live weather":
+                weather = live_weather
+                weather_mode = "Live"
+
+            elif action in WEATHER_PRESETS:
+                weather = get_demo_weather(action)
+                weather_mode = "Manual"
+
+            else:
+                running = handle_action(action, display, menu)
+
+            if action == "Live weather" or action in WEATHER_PRESETS:
+                wind_x, sky_color, horizon_color = apply_weather(
+                    weather, rain, display.screen
+                )
+
+                print(f"Weather mode: {weather_mode}")
 
             if not running:
                 break
