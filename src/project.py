@@ -6,7 +6,7 @@ from display import Display
 from environment import get_horizon_color, get_sky_color, get_sky_gradient
 from particles import RainSystem
 from ui import Menu, WeatherControls
-from weather import get_manual_weather, get_rain_rate, get_weather, get_wind_velocity
+from weather import get_custom_weather, get_rain_rate, get_weather, get_wind_velocity
 
 FPS = 60
 
@@ -126,8 +126,10 @@ def main():
                 else:
                     is_day = 1 if controls.time_of_day == "Day" else 0
 
-                    weather = get_manual_weather(
-                        is_day, controls.condition
+                    weather = get_custom_weather(
+                        is_day,
+                        controls.rain_level,
+                        controls.cloud_level
                     )
 
                 wind_x, sky_color, horizon_color = apply_weather(
@@ -162,7 +164,12 @@ def main():
         )
 
         if menu.page == "scene":
-            controls.draw(display.screen, weather, dt)
+            controls.draw(
+                display.screen,
+                weather,
+                dt,
+                menu.font_size
+            )
 
         pygame.display.flip()
 

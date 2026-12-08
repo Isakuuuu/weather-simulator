@@ -17,6 +17,19 @@ WEATHER_PRESETS = {
     "Clear night": (0, "Clear")
 }
 
+RAIN_LEVELS = {
+    "Off": 0,
+    "Low": 0.25,
+    "Medium": 1.5,
+    "High": 3.0
+}
+
+CLOUD_LEVELS = {
+    "Low": 0,
+    "Medium": 50,
+    "High": 100
+}
+
 
 def get_manual_weather(is_day, condition):
     clouds, rain, wind, direction = WEATHER_CONDITIONS[condition]
@@ -34,6 +47,25 @@ def get_manual_weather(is_day, condition):
         "wind_speed_10m": wind,
         "wind_direction_10m": direction
     }
+
+
+def get_custom_weather(is_day, rain_level, cloud_level):
+    if rain_level == "Off":
+        condition = "Clear"
+    elif rain_level == "High":
+        condition = "Heavy rain"
+    else:
+        condition = "Rain"
+
+    weather = get_manual_weather(is_day, condition)
+
+    rain = RAIN_LEVELS[rain_level]
+
+    weather["rain"] = rain
+    weather["precipitation"] = rain
+    weather["cloud_cover"] = CLOUD_LEVELS[cloud_level]
+
+    return weather
 
 
 def get_demo_weather(preset):
