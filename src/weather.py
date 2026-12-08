@@ -2,6 +2,32 @@ import math
 
 import requests
 
+WEATHER_PRESETS = {
+    "Clear day": (25, 1, 0, 0, 5, 270),
+    "Overcast day": (18, 1, 100, 0, 15, 270),
+    "Rainy day": (15, 1, 90, 1.5, 30, 270),
+    "Rainy night": (10, 0, 100, 3.0, 45, 90),
+    "Clear night": (12, 0, 0, 0, 5, 270)
+}
+
+
+def get_demo_weather(preset):
+    temperature, is_day, clouds, rain, wind, direction = (
+        WEATHER_PRESETS[preset]
+    )
+
+    return {
+        "temperature_2m": temperature,
+        "is_day": is_day,
+        "cloud_cover": clouds,
+        "rain": rain,
+        "showers": 0,
+        "precipitation": rain,
+        "interval": 900,
+        "wind_speed_10m": wind,
+        "wind_direction_10m": direction
+    }
+
 
 def get_weather(latitude, longitude):
     url = "https://api.open-meteo.com/v1/forecast"
@@ -54,3 +80,9 @@ if __name__ == "__main__":
 
     print(f"Wind Direction: {weather['wind_direction_10m']} degrees")
     print(f"Horizontal Velocity: {wind_x:.2f} px/s")
+
+    demo = get_demo_weather("Rainy day")
+
+    print(demo)
+    print(get_rain_rate(demo))
+    print(get_wind_velocity(demo))
