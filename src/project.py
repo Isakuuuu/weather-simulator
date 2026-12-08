@@ -9,8 +9,6 @@ from ui import Menu
 from weather import get_rain_rate, get_weather, get_wind_velocity
 
 FPS = 60
-BACKGROUND_COLOR = (0, 0, 0)
-
 
 def draw_scene(screen, sky_color):
     screen.fill(sky_color)
@@ -52,7 +50,7 @@ def main():
     rain_rate = get_rain_rate(weather)
     wind_x = get_wind_velocity(weather)
 
-    sky_color = get_sky_color(weather["is_day"])
+    sky_color = get_sky_color(weather["is_day"], weather["cloud_cover"])
 
     print(f"Rainfall rate: {rain_rate:.2f} mm/h")
 

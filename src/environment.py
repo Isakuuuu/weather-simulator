@@ -12,16 +12,24 @@ def lerp_color(color_a, color_b, t):
     )
 
 
-def get_sky_color(is_day):
+def get_sky_color(is_day, cloud_cover):
     if is_day == 1:
-        return (110, 175, 235)
+        clear = (110, 175, 235)
+        overcast = (125, 130, 140)
+    else:
+        clear = (12, 15, 28)
+        overcast = (38, 40, 48)
 
-    return (12, 15, 28)
+    t = cloud_cover / 100
+
+    return lerp_color(clear, overcast, t)
 
 
 if __name__ == "__main__":
-    print(get_sky_color(1))
-    print(get_sky_color(0))
+    print(get_sky_color(1, 0))
+    print(get_sky_color(1, 100))
+    print(get_sky_color(0, 0))
+    print(get_sky_color(0, 100))
 
     print(lerp(10, 20, 0.5))
 
