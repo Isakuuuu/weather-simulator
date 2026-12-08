@@ -2,19 +2,26 @@ import math
 
 import requests
 
+WEATHER_CONDITIONS = {
+    "Clear": (0, 0, 5, 270),
+    "Overcast": (100, 0, 15, 270),
+    "Rain": (90, 1.5, 30, 270),
+    "Heavy rain": (100, 3.0, 45, 90)
+}
+
 WEATHER_PRESETS = {
-    "Clear day": (25, 1, 0, 0, 5, 270),
-    "Overcast day": (18, 1, 100, 0, 15, 270),
-    "Rainy day": (15, 1, 90, 1.5, 30, 270),
-    "Rainy night": (10, 0, 100, 3.0, 45, 90),
-    "Clear night": (12, 0, 0, 0, 5, 270)
+    "Clear day": (1, "Clear"),
+    "Overcast day": (1, "Overcast"),
+    "Rainy day": (1, "Rain"),
+    "Rainy night": (0, "Rain"),
+    "Clear night": (0, "Clear")
 }
 
 
-def get_demo_weather(preset):
-    temperature, is_day, clouds, rain, wind, direction = (
-        WEATHER_PRESETS[preset]
-    )
+def get_manual_weather(is_day, condition):
+    clouds, rain, wind, direction = WEATHER_CONDITIONS[condition]
+
+    temperature = 25 if is_day == 1 else 12
 
     return {
         "temperature_2m": temperature,
@@ -27,6 +34,12 @@ def get_demo_weather(preset):
         "wind_speed_10m": wind,
         "wind_direction_10m": direction
     }
+
+
+def get_demo_weather(preset):
+    is_day, condition = WEATHER_PRESETS[preset]
+
+    return get_manual_weather(is_day, condition)
 
 
 def get_weather(latitude, longitude):
@@ -86,3 +99,6 @@ if __name__ == "__main__":
     print(demo)
     print(get_rain_rate(demo))
     print(get_wind_velocity(demo))
+
+    print(get_manual_weather(1, "Heavy rain"))
+    print(get_manual_weather(0, "Heavy rain"))
