@@ -3,7 +3,12 @@ import os
 import pygame
 
 from display import Display
-from environment import get_horizon_color, get_sky_color, get_sky_gradient
+from environment import (
+    get_cloud_layer,
+    get_horizon_color,
+    get_sky_color,
+    get_sky_gradient,
+)
 from particles import RainSystem
 from ui import Menu, WeatherControls
 from weather import get_custom_weather, get_rain_rate, get_weather, get_wind_velocity
@@ -102,6 +107,7 @@ def main():
     width, height = display.screen.get_size()
 
     rain = RainSystem()
+    cloud_offset = 0.0
 
     wind_x, sky_color, horizon_color = apply_weather(
         weather, rain, display.screen
@@ -154,6 +160,20 @@ def main():
 
         width, height = display.screen.get_size()
 
+        # Procedural clouds
+        cloud_layer = get_cloud_layer(
+            width,
+            height,
+            weather["cloud_cover"],
+            weather["is_day"]
+        )
+
+        cloud_offset = (cloud_offset + wind_x * 0.1 * dt) % width
+
+        display.screen.blit(cloud_layer, (int(cloud_offset), 0))
+        display.screen.blit(cloud_layer, (int(cloud_offset) - width, 0))
+
+        # Rain particles
         rain.update(dt, width, height, wind_x)
         rain.draw(display.screen)
 
